@@ -18,22 +18,22 @@ class DashboardController extends Controller
         $user = auth()->user();
         
         if ($user->isStudent() && $user->student) {
-            return $this->studentDashboard($user->student);
+            return $this->renderStudentDashboard($user->student);
         }
         
-        return $this->adminDashboard();
+        return $this->renderAdminDashboard();
     }
 
     /**
      * Display the admin dashboard.
      */
-    protected function adminDashboard()
+    protected function renderAdminDashboard()
     {
         $totalStudents = Student::count();
         $activeStudents = Student::active()->count();
         $totalOutstanding = Student::sum('balance');
-        $thisMonthPayments = Receipt::whereMonth('payment_date', now()->month)
-                                   ->whereYear('payment_date', now()->year)
+        $thisMonthPayments = Receipt::whereRaw("strftime('%m', payment_date) = ?", [sprintf('%02d', now()->month)])
+                                   ->whereRaw("strftime('%Y', payment_date) = ?", [now()->year])
                                    ->sum('total_amount');
         
         $recentPayments = Receipt::with(['student', 'paymentFund'])
@@ -47,16 +47,14 @@ class DashboardController extends Controller
                                  ->get();
 
         $monthlyCollections = Receipt::selectRaw("strftime('%m', payment_date) as month, strftime('%Y', payment_date) as year, SUM(total_amount) as total")
-                                    ->whereYear('payment_date', now()->year)
-                                    ->groupBy('month', 'year')
-                                    ->orderBy('month')
+                                    ->whereRaw("strftime('%Y', payment_date) = ?", [now()->year])
+                                    ->groupByRaw("strftime('%m', payment_date), strftime('%Y', payment_date)")
+                                    ->orderByRaw("strftime('%m', payment_date)")
                                     ->get()
                                     ->map(function ($item) {
-                                        $monthNum = (int) $item->getAttribute('month');
-                                        $total = (float) $item->getAttribute('total');
                                         return [
-                                            'month' => date('M', mktime(0, 0, 0, $monthNum, 1)),
-                                            'total' => $total
+                                            'month' => date('M', mktime(0, 0, 0, (int)$item->getAttribute('month'), 1)),
+                                            'total' => (float)$item->getAttribute('total')
                                         ];
                                     });
 
@@ -76,7 +74,7 @@ class DashboardController extends Controller
     /**
      * Display the student dashboard.
      */
-    protected function studentDashboard($student)
+    protected function renderStudentDashboard($student)
     {
         $pendingInvoices = $student->invoices()
                                   ->whereIn('status', ['pending', 'partial', 'overdue'])

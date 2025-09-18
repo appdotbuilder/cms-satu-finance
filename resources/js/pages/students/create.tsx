@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
+import React from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
@@ -15,20 +16,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Create', href: '/students/create' },
 ];
 
-interface StudentFormData {
-    identity_number: string;
-    name: string;
-    email: string;
-    phone: string;
-    address: string;
-    program: string;
-    date_of_birth: string;
-    status: string;
-    [key: string]: string;
-}
+
 
 export default function CreateStudent() {
-    const { data, setData, post, processing, errors } = useForm<StudentFormData>({
+    const { data, setData, post, processing, errors } = useForm({
         identity_number: '',
         name: '',
         email: '',
